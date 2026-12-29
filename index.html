@@ -121,6 +121,7 @@ function dugum(n, ornek, ax, ay) {
   if (n.ayar) (ornek.ayarOge ||= []).push({ n, el, x, y }); // ayar parçası: anahtar, top, dolgu, seçenek, zemin
   if (n.gv) (ornek.gvOge ||= []).push({ n, el, x, y }); // görev listesi parçası: liste, satır, dolgu, al düğmesi
   if (n.kt) (ornek.ktOge ||= []).push({ n, el, x, y }); // kutlama ekranı parçası (seviye atlama)
+  if (n.kl) (ornek.klOge ||= []).push({ n, el, x, y }); // kayan listenin satır parçası
   if (n.ss) (ornek.ssOge ||= []).push({ n, el, x, y }); // sayfa içi sekme parçası (düğme, gövde, içerik, nokta)
   if (n.kq) (ornek.kqOge ||= []).push({ n, el }); // penceredeki bilgi levhasının parçası (kipte gizlenir ya da yer değiştirir)
   if (n.isin) (ornek.isinOge ||= []).push({ n, el }); // ışın demeti: yavaşça döner
@@ -142,7 +143,7 @@ function ornekKur(e) {
   const s = SEKME.get(e.id);
   o.el.className = 'ekran'; o.el.style.cssText = `width:${e.w}px;height:${e.h}px;${e.pencere || s ? '' : 'background:' + e.renk}`;
   if (!s) { for (const c of e.c) o.el.appendChild(dugum(c, o, 0, 0)); for (const q of o.butonlar) { const yol = kenarYolu(q); if (yol) q.el.style.transformOrigin = yol > 0 ? '100% 50%' : '0 50%'; } // kenara yaslı düğme basılınca yaslı kenarından esner (kesik kenarı açılmasın)
-    if (o.cark) carkDurum(o); if (e.hafiza) hafizaKur(o); yolKur(o); ayarKur(o); gorevKur(o); hedefKur(o); dyolKur(o); kutlamaKur(o); adimKur(o); isiltiKur(o); oyolKur(o); paketKur(o); paketYuvaKur(o); ssKur(o); karoKur(o); return o; }
+    if (o.cark) carkDurum(o); if (e.hafiza) hafizaKur(o); yolKur(o); ayarKur(o); gorevKur(o); hedefKur(o); dyolKur(o); kutlamaKur(o); adimKur(o); isiltiKur(o); oyolKur(o); paketKur(o); paketYuvaKur(o); ssKur(o); karoKur(o); klKur(o); return o; }
   // Sekmeli sayfa: gövde kayar; üst şerit (oyuncu, kaynaklar) yerinde kalır. Alt menü sayfada çizilmez: onu canlı çubuk çizer (cubukKur).
   const kat = () => { const k = Object.assign(document.createElement('div'), { className: 'ekran' }); k.style.cssText = `width:${e.w}px;height:${e.h}px`; return k; };
   o.govde = kat();
@@ -1342,6 +1343,48 @@ telefon.addEventListener('wheel', ev => {
   const ust = ustEkran(); if (!ust || !ust.gorev) return;
   const r = telefon.getBoundingClientRect(), x = (ev.clientX - r.left) / k, y = (ev.clientY - r.top) / k; if (!gorevIcinde(ust.gorev, x, y)) return;
   ev.preventDefault(); cancelAnimationFrame(ust.gorev.kare); gorevKaydir(ust, (ust.gorev.kayNe ?? 0) + ev.deltaY / k);
+}, { passive: false });
+
+// ---------- kayan liste (Olasılıklar) ----------
+// Eş boyutlu satırları olan ve altta yarım satırla devam ettiği gösterilen liste (kur.py kayanListeBul) çerçevesinin içinde kayar: sürükleme, bırakınca
+// hızla süzülme, uçlarda esneyip geri gelme, tekerlek. Görev listesi ve ödül yoluyla aynı his (Emre: "diğerleri gibi scroll edilebilir olması gerekli").
+// Satır parçaları çerçeveye kırpılmış bir kutunun içindeki listeye taşınır; yerleri değişmez, liste yukarı kayar.
+function klKur(o) {
+  const m = o.e.kl; if (!m || !o.klOge || !o.klOge.length) return;
+  const a = m.alan, kirp = document.createElement('div'), liste = document.createElement('div'), ilk = o.klOge[0], ata = ilk.el.parentNode, ax = ilk.x - ilk.n.x, ay = ilk.y - ilk.n.y;
+  kirp.className = 'd'; kirp.style.cssText = `left:${a.x - ax}px;top:${a.y - ay}px;width:${a.w}px;height:${a.h}px;overflow:hidden`;
+  liste.style.cssText = `position:absolute;left:${ax - a.x}px;top:${ay - a.y}px;width:0;height:0;will-change:transform`;
+  ata.insertBefore(kirp, ilk.el); kirp.appendChild(liste); for (const q of o.klOge) if (q.el.parentNode === ata) liste.appendChild(q.el);
+  o.kl = { m, liste, enCok: m.enCok, kay: 0, kayNe: 0, kare: 0 };
+}
+function klKaydir(o, y, sinirli = true) { const K = o.kl; K.kayNe = sinirli ? sinirla(y, 0, K.enCok) : y; K.kay = sinirla(y, 0, K.enCok); K.liste.style.transform = `translateY(${-K.kayNe}px)`; }
+const klIcinde = (K, x, y) => { const a = K.m.alan; return x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h; };
+let klSur = null, klYut = false;
+telefon.addEventListener('pointerdown', ev => {
+  const ust = ustEkran(); if (!ust || !ust.kl || mesgul) return;
+  const r = telefon.getBoundingClientRect(), x = (ev.clientX - r.left) / k, y = (ev.clientY - r.top) / k; if (!klIcinde(ust.kl, x, y)) return;
+  cancelAnimationFrame(ust.kl.kare); klSur = { o: ust, y0: ev.clientY, k0: ust.kl.kayNe, surdu: false, son: [[performance.now(), ev.clientY]] };
+});
+addEventListener('pointermove', ev => {
+  if (!klSur) return; const K = klSur.o.kl, dy = (ev.clientY - klSur.y0) / k; if (!klSur.surdu && Math.abs(dy) < 8) return; klSur.surdu = true;
+  let y = klSur.k0 - dy; if (y < 0) y *= .4; else if (y > K.enCok) y = K.enCok + (y - K.enCok) * .4;
+  klKaydir(klSur.o, y, false); klSur.son.push([performance.now(), ev.clientY]); if (klSur.son.length > 5) klSur.son.shift();
+});
+const klBirak = () => {
+  if (!klSur) return; const { o, surdu, son } = klSur, K = o.kl; klSur = null; if (!surdu) return;
+  klYut = true; setTimeout(() => { klYut = false; }, 60);
+  const [t0, y0] = son[0], [t1, y1] = son.at(-1); let hiz = t1 > t0 && performance.now() - t1 < 80 ? -(y1 - y0) / k / (t1 - t0) : 0, y = K.kayNe, onceki = performance.now();
+  (function kare(t) {
+    const dt = Math.min(34, t - onceki); onceki = t; y += hiz * dt; hiz *= Math.pow(.996, dt); if (!o.el.isConnected) return;
+    if (y < 0 || y > K.enCok) { const hedef = y < 0 ? 0 : K.enCok; y += (hedef - y) * Math.min(1, dt * .012); hiz *= .8; if (Math.abs(hedef - y) < .5) { y = hedef; hiz = 0; } }
+    klKaydir(o, y, false); if (Math.abs(hiz) > .02 || y < 0 || y > K.enCok) K.kare = requestAnimationFrame(kare);
+  })(onceki);
+};
+addEventListener('pointerup', klBirak); addEventListener('pointercancel', klBirak);
+telefon.addEventListener('wheel', ev => {
+  const ust = ustEkran(); if (!ust || !ust.kl) return;
+  const r = telefon.getBoundingClientRect(), x = (ev.clientX - r.left) / k, y = (ev.clientY - r.top) / k; if (!klIcinde(ust.kl, x, y)) return;
+  ev.preventDefault(); cancelAnimationFrame(ust.kl.kare); klKaydir(ust, ust.kl.kayNe + ev.deltaY / k);
 }, { passive: false });
 
 // ---------- zamanlama oyunu (Tam Zamanında) ----------
@@ -2552,6 +2595,7 @@ function paketYuvaDoldur() { // paket ekranından dönünce: bütün yuvalar bo�
 telefon.addEventListener('click', async ev => {
   const ust = ustEkran(); if (!ust || mesgul) return;
   const r = telefon.getBoundingClientRect(), x = (ev.clientX - r.left) / k, y = (ev.clientY - r.top) / k;
+  if (ust.kl && klYut) return; // listeyi sürüklemenin ardından gelen dokunuş sayılmaz
   if (ust.gorev && gorevIcinde(ust.gorev, x, y)) { if (!gvYut) gorevDokun(ust, x, y); return; } // görev listesi: sürükleme değilse AL düğmesine bakılır
   const C = !pencereler.length && SEKME.get(ust.e.id)?.cubukNesne;
   if (C && C.el.parentNode === ust.el) { // alt menü: dokunulan sekme

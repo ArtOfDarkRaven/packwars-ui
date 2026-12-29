@@ -1,0 +1,10 @@
+Packwars arayüz prototipi (paylaşım paketi)
+
+Bu klasörün içindekileri olduğu gibi herhangi bir statik barındırmaya yükleyin (kendi siteniz, Netlify, GitHub Pages, itch.io ...).
+index.html açılış sayfasıdır; yanındaki dosyalar (veri.json, ekran-NN.json, nunito.ttf, ikonlar, manifest) aynı klasörde kalmalı.
+
+Dosyayı çift tıklayarak (file://) açmak çalışmaz: sayfa verilerini ağdan okur. Bilgisayarda denemek için klasörde:
+    python3 -m http.server 8000
+çalıştırıp tarayıcıda http://localhost:8000 adresini açın.
+
+Telefonda: bağlantıyı Safari / Chrome ile açın, "Ana Ekrana Ekle" deyin; tam ekran, uygulama gibi açılır.

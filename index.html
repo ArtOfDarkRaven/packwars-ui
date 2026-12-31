@@ -2721,7 +2721,8 @@ async function eslesmeAc(b) {
     else { const m = K.maske, yk = eslKutu(m.x, m.y, m.w, m.h); yk.style.overflow = 'hidden'; yk.style.borderRadius = '22px'; yk.appendChild(eslResim(D.yuz[o.kahraman], 0, 0, m.w, m.h)); ic.append(eslResim(K.doluTaban, 0, 0, K.boy, K.boy), yk, eslResim(K.kenarMavi, 0, 0, K.boy, K.boy)); }
     d.appendChild(ic); return d; };
   const mArti = eslYazi({ boyut: 36, agirlik: 900, dolgu: '#ffffff', kenar: '#0a56b0', kalin: 3, golge: 2 }, '', AV.x + AV.en * AV.adim + 34, 102); mArti.style.opacity = 0;
-  const mBuyut = eslResim(P.kucult.g, M.w - 104, -24, 92, 92); mBuyut.style.transform = 'rotate(180deg)';
+  const bo = 92 / P.kucultPlaka.w, mBuyut = eslKutu(M.w - 104, -24, 92, 92), mOk = eslResim(P.ok.g, (P.ok.x - P.kucultPlaka.x) * bo, (P.ok.y - P.kucultPlaka.y) * bo, P.ok.w * bo, P.ok.h * bo); // büyütme düğmesi: plaka dik kalır (ışığı üstten), yalnız ok 180° döner
+  mOk.style.transform = 'rotate(180deg)'; mBuyut.append(eslResim(P.kucultPlaka.g, 0, 0, 92, 92), mOk);
   mIc.append(mSayac, mBaslik, mAlt, mArti); mini.append(mIsilti, mGovde, mIc, mBuyut); mini.style.display = 'none'; kat.insertBefore(mini, tepeKat);
   let katilan = 0; const miniYaz = () => { mAlt.yaz(`${katilan + 1}/${D.yer.length} oyuncu hazır`); const fazla = katilan + 1 - AV.en; mArti.yaz(fazla > 0 ? '+' + fazla : ''); mArti.style.opacity = fazla > 0 ? 1 : 0; };
   const miniEkle = (o, canlandir) => { // sıra: önce oyuncunun kendisi, sonra son katılanlar; yer kalmayınca en eski katılan çıkar, kalanlar sola kayar, yenisi baloncuk gibi girer
